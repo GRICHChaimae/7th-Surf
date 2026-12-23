@@ -1,59 +1,54 @@
 import { UserRepository } from "../../../domain/ports/UserRepository";
-import { User } from "../../../domain/entities/User";
-import { pool } from "../connection";
+import { User, CreateUser } from "../../../domain/entities/User";
+import { eq } from "drizzle-orm";
+import { db } from "../connection";
+import { users } from "../schema";
 
 export class PostgresUserRepository implements UserRepository {
   async findByEmail(email: string): Promise<User | null> {
-    const result = await pool.query(
-      `
-        SELECT id, firstName, lastName, email, password, role
-        FROM users
-        WHERE email = $1
-        LIMIT 1
-      `,
-      [email],
-    );
+    const [row] = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, email))
+      .limit(1);
 
-    if (result.rows.length === 0) {
-      return null;
-    }
-
-    const row = result.rows[0];
-
-    return row;
-  }
-
-  async findById(id: string): Promise<User | null> {
-    const result = await pool.query(
-      `SELECT id, name, email, password_hash, role
-     FROM users
-     WHERE id = $1`,
-      [id],
-    );
-
-    if (result.rows.length === 0) {
-      return null;
-    }
-
-    const row = result.rows[0];
+    if (!row) return null;
 
     return {
       id: row.id,
-      firstName: row.firstName,
-      lastName: row.lastName,
+      firstName: row.firstname,
+      lastName: row.lastname,
       email: row.email,
-      password: row.password_hash,
+      password: row.password,
       role: row.role,
     };
   }
 
-  async save(user: User): Promise<void> {
-    await pool.query(
-      `
-      INSERT INTO users (firstName, lastName, email, password)
-      VALUES ($1, $2, $3, $4)
-      `,
-      [user.firstName, user.lastName, user.email, user.password],
-    );
+  async findById(id: string): Promise<User | null> {
+    const [row] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, id))
+      .limit(1);
+
+    if (!row) return null;
+
+    return {
+      id: row.id,
+      firstName: row.firstname,
+      lastName: row.lastname,
+      email: row.email,
+      password: row.password,
+      role: row.role,
+    };
+  }
+
+  async save(user: CreateUser): Promise<void> {
+    await db.insert(users).values({
+      firstname: user.firstName,
+      lastname: user.lastName,
+      email: user.email,
+      password: user.password,
+    });
   }
 }

@@ -1,21 +1,33 @@
+import "dotenv/config";
+
 import { Pool } from "pg";
+import { drizzle } from "drizzle-orm/node-postgres";
+import * as schema from "./schema";
 
+const connectionString = process.env.DATABASE_URL;
 
-export const pool = new Pool({
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  host: process.env.DB_HOST,
-  port: Number(process.env.DB_PORT),
-  database: process.env.DB_NAME,
+if (!connectionString) {
+  throw new Error("DATABASE_URL is not defined");
+}
+
+const pool = new Pool({
+  connectionString,
+  max: 10,
+  idleTimeoutMillis: 30_000,
+  connectionTimeoutMillis: 5_000,
 });
 
-export async function checkDBConnection(): Promise<void> {
-  try {
-    const result = await pool.query("SELECT NOW()");
-    console.log("PostgreSQL connected:", result.rows[0])
+pool.on("error", (error) => {
+  console.error("Unexpected PostgreSQL pool error:", error);
+});
 
-  } catch (error) {
-    console.error("PostgreSQL connection failed:", error);
-    throw error;
-  }
+export const db = drizzle(pool, { schema });
+
+export async function checkDBConnection(): Promise<void> {
+  await pool.query("SELECT 1");
+  console.log("PostgreSQL connected successfully");
+}
+
+export async function closeDBConnection(): Promise<void> {
+  await pool.end();
 }
