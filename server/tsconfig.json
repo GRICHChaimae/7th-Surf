@@ -2,15 +2,16 @@
   // Visit https://aka.ms/tsconfig to read more about this file
   "compilerOptions": {
     // File Layout
+    "rootDir": "..",
     "rootDirs": ["src", "../shared"],
     "outDir": "./dist",
-    "baseUrl": ".",
+    // "baseUrl": ".",  
 
     // Environment Settings
     // See also https://aka.ms/tsconfig/module
     "module": "NodeNext",
     "target": "esnext",
-    "types": [],
+    "types": ["node"],
     // For nodejs:
     // "lib": ["esnext"],
     // "types": ["node"],
@@ -46,6 +47,6 @@
       "@shared/*": ["../shared/*"]
     }
   },
-  "include": ["src/**/*", "../shared/**/*"],
+  "include": ["src/**/*", "../shared/**/*",  "drizzle.config.ts"],
   "exclude": ["node_modules", "dist"]
 }
